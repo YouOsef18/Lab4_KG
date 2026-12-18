@@ -3,8 +3,8 @@
 #include <Metal/Metal.hpp>
 #include <QuartzCore/QuartzCore.hpp>
 
-// Эти же поля есть в phong.metal. Для векторов беру vec4, чтобы
-// размер и выравнивание в буфере совпали с float4 в шейдере.
+// Эти же поля есть в phong.metal. Для векторов берём vec4, чтобы
+// размер и выравнивание в буфере совпали с float4 в шейдере
 struct Constants {
     glm::mat4 viewProjection;
     glm::vec4 eye;
@@ -20,7 +20,7 @@ class Renderer {
     NS::SharedPtr<MTL::DepthStencilState> depthState;
     NS::SharedPtr<MTL::Texture> depth;
 
-    // Вершины, порядок обхода и общие параметры для шейдеров.
+    // Вершины, порядок обхода и общие параметры для шейдеров
     NS::SharedPtr<MTL::Buffer> vertices;
     NS::SharedPtr<MTL::Buffer> indices;
     NS::SharedPtr<MTL::Buffer> constants;

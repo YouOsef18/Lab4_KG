@@ -11,7 +11,7 @@
 #include <string>
 
 Renderer::Renderer(CA::MetalLayer* layer) : layer(layer) {
-    // Через device создаю буферы, а через очередь отправляю команды на GPU.
+    // Через device создаём буферы, а через очередь отправляю команды на GPU
     device = NS::TransferPtr(MTL::CreateSystemDefaultDevice());
     if (!device) throw std::runtime_error("Metal недоступен");
     queue = NS::TransferPtr(device->newCommandQueue());
@@ -28,31 +28,42 @@ void Renderer::createPipeline() {
     if (!folder) throw std::runtime_error("Не удалось найти папку программы");
     std::ifstream file(std::string(folder) + "phong.metal");
     if (!file) throw std::runtime_error("Не найден phong.metal");
+    //Строка с исходным кодом phong.metal
     std::string source(std::istreambuf_iterator<char>(file), {});
 
-    // Компилирую при запуске. Из полученной библиотеки беру обе функции по имени.
+    // Компилирую при запуске. Из полученной библиотеки беру обе функции по имени
     NS::Error* error = nullptr;
+    //Преобразуем строку.c_str в объект Foundation
     auto code = NS::String::string(source.c_str(), NS::UTF8StringEncoding);
+    //Передаём данные о шейдере графическому процессору
     auto library = NS::TransferPtr(device->newLibrary(code, nullptr, &error));
+    //Выводит ошибку переводя её в стркоу понимаемую C++
     if (!library) throw std::runtime_error(error->localizedDescription()->utf8String());
 
+    //Создание графического конвейера
+
+    //Задаём вершинную и фрагментную функции
     auto vertex = NS::TransferPtr(library->newFunction(NS::String::string("vertexMain", NS::UTF8StringEncoding)));
     auto fragment = NS::TransferPtr(library->newFunction(NS::String::string("fragmentMain", NS::UTF8StringEncoding)));
     if (!vertex || !fragment) throw std::runtime_error("Не найдены функции шейдера");
 
-    // В PSO форматы цвета и глубины должны совпасть с теми, что у текстур кадра.
+    // В PSO форматы цвета и глубины должны совпасть с теми, что у текстур кадра
     auto desc = NS::TransferPtr(MTL::RenderPipelineDescriptor::alloc()->init());
     desc->setVertexFunction(vertex.get());
     desc->setFragmentFunction(fragment.get());
+    //	В каком формате конвейер будет записывать результат отрисовки
     desc->colorAttachments()->object(0)->setPixelFormat(layer->pixelFormat());
     desc->setDepthAttachmentPixelFormat(MTL::PixelFormatDepth32Float);
     pipeline = NS::TransferPtr(device->newRenderPipelineState(desc.get(), &error));
     if (!pipeline) throw std::runtime_error(error->localizedDescription()->utf8String());
 
-    // Чем ближе точка к камере, тем меньше глубина. Знак z здесь не меняю.
+
+    // Чем ближе точка к камере, тем меньше глубина. Знак z здесь не меняю
+    //Аналог Z-буффера
     auto test = NS::TransferPtr(MTL::DepthStencilDescriptor::alloc()->init());
     test->setDepthCompareFunction(MTL::CompareFunctionLess);
     test->setDepthWriteEnabled(true);
+    //Правила записиси глубины
     depthState = NS::TransferPtr(device->newDepthStencilState(test.get()));
     if (!depthState) throw std::runtime_error("Не удалось настроить проверку глубины");
 }
@@ -64,19 +75,21 @@ void Renderer::resizeDepth(size_t width, size_t height) {
         MTL::PixelFormatDepth32Float, width, height, false);
     desc->setStorageMode(MTL::StorageModePrivate);
     desc->setUsage(MTL::TextureUsageRenderTarget);
+    //Память в которой харнятся значения глубины
     depth = NS::TransferPtr(device->newTexture(desc));
     if (!depth) throw std::runtime_error("Не удалось создать буфер глубины");
 }
 
+//Создаём буфферы вершин, индексов и константный
 void Renderer::setMesh(const Mesh& mesh, glm::vec3 eye) {
-    // В newBuffer размер нужен в байтах, для draw нужен сам счётчик индексов.
+    // В newBuffer размер нужен в байтах, для draw нужен сам счётчик индексов
     indexCount = mesh.indices.size();
     vertices = NS::TransferPtr(device->newBuffer(mesh.vertices.data(),
         mesh.vertices.size() * sizeof(Vertex), MTL::ResourceStorageModeShared));
     indices = NS::TransferPtr(device->newBuffer(mesh.indices.data(),
         indexCount * sizeof(uint32_t), MTL::ResourceStorageModeShared));
 
-    // Камера и свет неподвижны, поэтому буфер констант заполняю один раз.
+    // Камера и свет неподвижны, поэтому буфер констант заполняю один раз
     auto size = layer->drawableSize();
     Camera camera(eye, {0, 0, 0}, 45.0f, float(size.width / size.height));
     Constants params{camera.viewProjection(), {eye, 1}, {-0.65f, 0.12f, 1, 0}};
@@ -90,7 +103,7 @@ void Renderer::draw() {
     auto target = drawable->texture();
     resizeDepth(target->width(), target->height());
 
-    // До отрисовки треугольников заливаю фон и сбрасываю глубину на дальнюю.
+    // До отрисовки треугольников заливаю фон и сбрасываю глубину на дальнюю
     auto pass = MTL::RenderPassDescriptor::renderPassDescriptor();
     auto color = pass->colorAttachments()->object(0);
     color->setTexture(target);
@@ -100,6 +113,8 @@ void Renderer::draw() {
     pass->depthAttachment()->setTexture(depth.get());
     pass->depthAttachment()->setLoadAction(MTL::LoadActionClear);
     pass->depthAttachment()->setClearDepth(1.0);
+
+    //Не сохраняем итоговые значения глубины т.к при движении они могут меняться
     pass->depthAttachment()->setStoreAction(MTL::StoreActionDontCare);
 
     auto commands = queue->commandBuffer();
@@ -109,8 +124,8 @@ void Renderer::draw() {
     encoder->setRenderPipelineState(pipeline.get());
     encoder->setDepthStencilState(depthState.get());
 
-    // Последний аргумент должен совпадать с номером buffer в шейдере.
-    // Константы нужны обеим стадиям, поэтому привязываю их к каждой отдельно.
+    // Последний аргумент должен совпадать с номером buffer в шейдере
+    // Константы нужны обеим стадиям, поэтому привязываю их к каждой отдельно
     encoder->setVertexBuffer(vertices.get(), 0, 0);
     encoder->setVertexBuffer(constants.get(), 0, 1);
     encoder->setFragmentBuffer(constants.get(), 0, 1);
@@ -118,7 +133,7 @@ void Renderer::draw() {
                                    MTL::IndexTypeUInt32, indices.get(), 0);
     encoder->endEncoding();
 
-    // Сначала заказываю показ готового кадра, потом отправляю команды.
+    // Сначала заказываю показ готового кадра, потом отправляю команды
     commands->presentDrawable(drawable);
     commands->commit();
 }

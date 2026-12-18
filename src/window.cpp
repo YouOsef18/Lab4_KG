@@ -5,6 +5,7 @@ Window::Window() {
     window = SDL_CreateWindow("Lab4_KG", 960, 600, SDL_WINDOW_METAL | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!window) throw std::runtime_error(SDL_GetError());
 
+    //Область окна с которой будет работать Metal
     view = SDL_Metal_CreateView(window);
     if (!view || !layer()) {
         // Если конструктор не закончил работу, окно надо освободить здесь.
@@ -21,7 +22,7 @@ Window::~Window() {
 }
 
 CA::MetalLayer* Window::layer() const {
-    // Слой уже создала SDL, здесь просто получаю указатель на него.
+    // Слой уже создала SDL, здесь просто получаю указатель на него
     return static_cast<CA::MetalLayer*>(SDL_Metal_GetLayer(view));
 }
 

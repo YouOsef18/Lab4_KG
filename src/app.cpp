@@ -11,8 +11,8 @@ class Application {
 
 public:
     explicit Application(const char* path) : renderer(window.layer()) {
-        // Как в прошлой лабе, путь к obj беру из аргументов программы.
-        // Если ничего не передал, строю куб прямо в коде.
+        // Как в прошлой лабе, путь к obj из аргументов программы
+        // Если ничего не передал, строbv куб прямо в коде
         if (path)
             renderer.setMesh(loadObj(path), {0, 0, 3.2f});
         else
@@ -37,7 +37,9 @@ public:
 };
 
 int main(int argc, char** argv) {
+    //Для освобождения временных объектов в графике
     auto pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());
+    //Инициализируем видеоподсистему SDL
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << SDL_GetError() << '\n';
         return 1;
@@ -48,10 +50,10 @@ int main(int argc, char** argv) {
         Application app(argc > 1 ? argv[1] : nullptr);
         app.run();
     } catch (const std::exception& error) {
-        std::cerr << error.what() << '\n';
+        std::cerr << error.what() << '\n'; //Тектовое описание ошибки
         result = 1;
     }
-    // Сначала должен вызваться деструктор окна, потом уже можно закрывать SDL.
+    // Сначала должен вызваться деструктор окна, потом уже можно закрывать SDL
     SDL_Quit();
     return result;
 }

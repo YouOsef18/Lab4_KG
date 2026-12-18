@@ -1,7 +1,7 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// Повторяю порядок полей из mesh.hpp и renderer.hpp.
+// Повторяю порядок полей из mesh.hpp и renderer.hpp
 struct Vertex {
     float4 position;
     float4 normal;
@@ -48,7 +48,7 @@ fragment float4 fragmentMain(Varyings in [[stage_in]],
         specular = pow(max(dot(r, v), 0.0f), 32.0f);
     }
 
-    // Фоновый свет оставляю и в тени. Блик прибавляю отдельно, он белый.
+    // Фоновый свет оставляю и в тени. Блик прибавляю отдельно, он белый
     float3 color = float3(0.055f, 0.56f, 0.91f);
     return float4(color * (0.1f + 0.6f * diffuse) + 0.4f * specular, 1.0f);
 }

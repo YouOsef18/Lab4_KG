@@ -3,22 +3,22 @@
 #include <stdexcept>
 #include <string>
 
-// У соседних граней общий угол, но разные нормали.
-// Поэтому для каждой грани добавляю свои вершины.
+// У соседних граней общий угол, но разные нормали
+// Поэтому для каждой грани добавляю свои вершины
 static void addFace(Mesh& cube, glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
-    uint32_t start = static_cast<uint32_t>(cube.vertices.size());
+    uint32_t start = static_cast<uint32_t>(cube.vertices.size()); //Индекс вершины соотвествует 32 битам для Metal
     glm::vec4 normal(glm::normalize(glm::cross(b - a, c - a)), 0);
     for (auto point : {a, b, c, d})
         cube.vertices.push_back({{point, 1}, normal});
 
-    // Разрезаю квадрат по диагонали AC.
+    // Разрезаем квадрат по диагонали AC
     for (uint32_t corner : {0, 1, 2, 0, 2, 3})
         cube.indices.push_back(start + corner);
 }
 
 Mesh makeCube() {
     Mesh cube;
-    // Обхожу грани против часовой стрелки, чтобы нормали смотрели наружу.
+    // Обходим грани против часовой стрелки, чтобы нормали смотрели наружу
     addFace(cube, {-1,-1, 1}, { 1,-1, 1}, { 1, 1, 1}, {-1, 1, 1}); // передняя
     addFace(cube, { 1,-1,-1}, {-1,-1,-1}, {-1, 1,-1}, { 1, 1,-1}); // задняя
     addFace(cube, { 1,-1, 1}, { 1,-1,-1}, { 1, 1,-1}, { 1, 1, 1}); // правая

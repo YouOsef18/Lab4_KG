@@ -5,12 +5,12 @@
 
 class Window {
     SDL_Window* window;
-    SDL_MetalView view; // Область окна, куда Metal выводит кадр.
+    SDL_MetalView view; // Область окна, куда Metal выводит кадр
 
 public:
     Window();
     ~Window();
-    // Если скопировать окно, оба деструктора попытаются его закрыть.
+    // Если скопировать окно, оба деструктора попытаются его закрыть
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
